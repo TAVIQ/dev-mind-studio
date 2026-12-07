@@ -67,7 +67,7 @@ export const ExecutionHistoryView: React.FC<ExecutionHistoryViewProps> = ({
   return (
     <div className="h-full flex bg-[var(--surface-canvas)] overflow-hidden">
       {/* Left Task List */}
-      <div className="w-[340px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--surface-sidebar)] flex flex-col">
+      <div className="w-[210px] lg:w-[270px] xl:w-[320px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--surface-sidebar)] flex flex-col">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

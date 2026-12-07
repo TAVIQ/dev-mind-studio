@@ -245,7 +245,7 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
   return (
     <div className="h-full flex bg-[var(--surface-canvas)] overflow-hidden">
       {/* Left Marketplace List Column */}
-      <div className="w-[340px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--surface-sidebar)] flex flex-col">
+      <div className="w-[210px] lg:w-[270px] xl:w-[320px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--surface-sidebar)] flex flex-col">
         <div className="px-3.5 py-3 border-b border-[var(--border-hairline)] space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -527,10 +527,10 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
         {marketSource === 'openvsx' && openVsxSelected ? (
           <>
             <div className="px-6 py-5 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h1 className="text-lg font-semibold text-[var(--ink-primary)] tracking-tight">
+                    <h1 className="text-lg font-semibold text-[var(--ink-primary)] tracking-tight break-words">
                       {openVsxSelected.displayName}
                     </h1>
                     <span className="text-xs font-mono text-[var(--ink-muted)]">
@@ -617,10 +617,10 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
           <>
             {/* Header */}
             <div className="px-6 py-5 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h1 className="text-lg font-semibold text-[var(--ink-primary)] tracking-tight">
+                    <h1 className="text-lg font-semibold text-[var(--ink-primary)] tracking-tight break-words">
                       {selectedExtension.manifest.displayName}
                     </h1>
                     <span className="text-xs font-mono text-[var(--ink-muted)]">

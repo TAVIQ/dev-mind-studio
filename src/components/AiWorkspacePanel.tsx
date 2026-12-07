@@ -159,6 +159,12 @@ export const AiWorkspacePanel: React.FC<AiWorkspacePanelProps> = ({
 
   const safeTasks = Array.isArray(tasks) ? tasks : [];
   const safeChat = Array.isArray(chatMessages) ? chatMessages : [];
+
+  useEffect(() => {
+    if (activeTab === 'chat') {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [activeTab, safeChat.length, streamingReply?.content]);
   const aiStatus = getAiStatus(session as Parameters<typeof getAiStatus>[0]);
 
   const QUICK_PROMPTS = [
@@ -980,6 +986,7 @@ export const AiWorkspacePanel: React.FC<AiWorkspacePanelProps> = ({
                     <ChatMarkdown content={streamingReply.content || '...'} />
                   </div>
                 )}
+                <div ref={chatEndRef} />
               </>
             )}
           </div>

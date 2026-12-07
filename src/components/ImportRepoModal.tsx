@@ -125,6 +125,8 @@ export const ImportRepoModal: React.FC<ImportRepoModalProps> = ({ open, onClose,
   const [error, setError] = useState<string | null>(null);
   const [skippedNotice, setSkippedNotice] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [githubUrl, setGithubUrl] = useState('');
+  const [loadingGithub, setLoadingGithub] = useState(false);
 
   if (!open) return null;
 
@@ -191,21 +193,27 @@ export const ImportRepoModal: React.FC<ImportRepoModalProps> = ({ open, onClose,
                 skipped++;
                 continue;
               }
-              const fileHandle = entry as FileSystemFileHandle;
-              const fileObj = await fileHandle.getFile();
-              if (fileObj.size > MAX_SINGLE_FILE_BYTES || totalBytes + fileObj.size > MAX_STAGED_TOTAL_BYTES) {
+              try {
+                const fileHandle = entry as FileSystemFileHandle;
+                const fileObj = await fileHandle.getFile();
+                if (fileObj.size > MAX_SINGLE_FILE_BYTES || totalBytes + fileObj.size > MAX_STAGED_TOTAL_BYTES) {
+                  skipped++;
+                  continue;
+                }
+                const text = await fileObj.text();
+                if (isProbablyBinaryText(text)) {
+                  skipped++;
+                  continue;
+                }
+                const safe = normalizePath(entryPath);
+                if (safe) {
+                  loadedFiles.push({ path: safe, content: text });
+                  totalBytes += text.length;
+                }
+              } catch {
+                // Skip OneDrive placeholders, locked files, or permission-restricted entries
                 skipped++;
                 continue;
-              }
-              const text = await fileObj.text();
-              if (isProbablyBinaryText(text)) {
-                skipped++;
-                continue;
-              }
-              const safe = normalizePath(entryPath);
-              if (safe) {
-                loadedFiles.push({ path: safe, content: text });
-                totalBytes += text.length;
               }
             }
           }
@@ -334,6 +342,11 @@ export const ImportRepoModal: React.FC<ImportRepoModalProps> = ({ open, onClose,
         const existingPaths = new Set(loaded.map((l) => l.path));
         return [...prev.filter((p) => !existingPaths.has(p.path)), ...loaded];
       });
+      if (!name.trim()) {
+        const base = loaded[0].path.split('/').pop()?.replace(/\.[^/.]+$/, '') || 'local-workspace';
+        setName(base);
+        setLocalPath(`C:\\Workspaces\\${base}`);
+      }
     }
     if (skipped > 0) {
       setSkippedNotice(`Skipped ${skipped} binary/oversized file(s) to fit workspace import limit.`);
@@ -378,6 +391,42 @@ export const ImportRepoModal: React.FC<ImportRepoModalProps> = ({ open, onClose,
       if (skipped > 0) {
         setSkippedNotice(`Skipped ${skipped} binary/oversized file(s) to fit workspace import limit.`);
       }
+    }
+  };
+
+  const handleFetchGithub = async () => {
+    const trimmed = githubUrl.trim();
+    if (!trimmed) {
+      setError('Please enter a GitHub repository URL (e.g. https://github.com/owner/repo).');
+      return;
+    }
+    setError(null);
+    setLoadingGithub(true);
+    try {
+      const res = await fetch('/api/v1/github/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repoUrl: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `GitHub import failed (${res.status})`);
+      }
+      setName(data.name || 'github-repo');
+      setDescription(data.description || `Imported from ${trimmed}`);
+      setLocalPath(data.localPath || trimmed);
+      setFiles(Array.isArray(data.files) ? data.files : []);
+      if (data.githubMeta) {
+        try {
+          localStorage.setItem(`devmind_github_meta_${data.name}`, JSON.stringify(data.githubMeta));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to fetch GitHub repository.');
+    } finally {
+      setLoadingGithub(false);
     }
   };
 
@@ -482,6 +531,26 @@ export const ImportRepoModal: React.FC<ImportRepoModalProps> = ({ open, onClose,
               <p className="text-[11px] text-[var(--ink-secondary)]">
                 Or drag & drop your project folder directly into this window. Automatically skips .venv, node_modules, build caches, and binaries.
               </p>
+
+              {/* GitHub Repository Link Import */}
+              <div className="pt-2 border-t border-[var(--border-hairline)] flex items-center gap-2">
+                <input
+                  type="url"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  placeholder="https://github.com/owner/repo"
+                  className="flex-1 h-8 px-3 text-xs rounded-lg bg-[var(--surface-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] focus:border-[var(--accent-primary)]"
+                />
+                <button
+                  type="button"
+                  disabled={loadingGithub}
+                  onClick={handleFetchGithub}
+                  className="h-8 px-3 rounded-lg bg-[var(--surface-canvas)] border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 shrink-0"
+                >
+                  {loadingGithub ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  <span>Import GitHub Repo</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

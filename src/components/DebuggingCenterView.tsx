@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -81,6 +81,7 @@ export const DebuggingCenterView: React.FC<DebuggingCenterViewProps> = ({
   const [activatingModelId, setActivatingModelId] = useState<string | null>(null);
   const [auditReport, setAuditReport] = useState<ProjectBugAuditReport | null>(null);
   const [runningAudit, setRunningAudit] = useState(false);
+  const auditReportRef = useRef<HTMLDivElement>(null);
 
   const loadLaptopProfile = useCallback(async () => {
     setLoadingProfile(true);
@@ -123,6 +124,9 @@ export const DebuggingCenterView: React.FC<DebuggingCenterViewProps> = ({
     try {
       const res = await devmindApi.runProjectBugAudit(project.id);
       setAuditReport(res.report);
+      window.setTimeout(() => {
+        auditReportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Project bug audit failed.');
     } finally {
@@ -502,7 +506,7 @@ export const DebuggingCenterView: React.FC<DebuggingCenterViewProps> = ({
 
           {/* Generated Bug & Fix Report */}
           {auditReport ? (
-            <div className="space-y-4">
+            <div ref={auditReportRef} className="space-y-4">
               <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -804,23 +808,23 @@ export const DebuggingCenterView: React.FC<DebuggingCenterViewProps> = ({
       {/* Tab 2: Runtime Exception & Stack Trace Analyzer */}
       {activeTab === 'analyzer' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Stack Trace & Error Log Parser
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleLoadActiveProblems}
-                className="h-7 px-2.5 text-xs font-medium rounded border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] inline-flex items-center gap-1"
+                className="h-7 px-2.5 text-xs font-medium rounded border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <AlertTriangle className="w-3 h-3 text-[var(--status-warning)]" />
+                <AlertTriangle className="w-3 h-3 text-[var(--status-warning)] shrink-0" />
                 Active Diagnostics ({openFindings.length + diagnostics.length})
               </button>
               <button
                 type="button"
                 onClick={() => setErrorLog(SAMPLE_STACK_TRACE)}
-                className="h-7 px-2.5 text-xs font-medium rounded border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                className="h-7 px-2.5 text-xs font-medium rounded border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] whitespace-nowrap shrink-0"
               >
                 Sample Stack Trace
               </button>

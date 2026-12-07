@@ -44240,7 +44240,11 @@ var ModelGateway = class {
       if (expectJson && !disableResponseFormat && config.provider !== "ollama") {
         payload.response_format = { type: "json_object" };
       }
-      const endpoint = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
+      const cleanBaseUrl = baseUrl.replace(/\/+$/, "");
+      const endpoint = cleanBaseUrl.endsWith("/chat/completions") ? cleanBaseUrl : `${cleanBaseUrl}/chat/completions`;
+      if (config.provider === "gemini" && typeof payload.model === "string") {
+        payload.model = payload.model.replace(/^models\//, "");
+      }
       const res = await fetch(endpoint, {
         method: "POST",
         signal: controller.signal,

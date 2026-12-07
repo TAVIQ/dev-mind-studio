@@ -179,6 +179,10 @@ export const SettingsPolicyView: React.FC<SettingsPolicyViewProps> = ({
 
   const handleSaveLlm = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!apiKey.trim() && provider !== 'ollama' && !session.llm?.hasApiKey) {
+      setLlmFeedback('Please enter a valid API key before updating.');
+      return;
+    }
     setSavingLlm(true);
     setLlmFeedback(null);
     try {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { exec } from 'node:child_process';
 import { store, type RealtimeSyncEvent } from './server/agentOrchestrator.ts';
-import { githubService } from './server/githubIntegration.ts';
+import { githubService, parseGitHubRepoInput } from './server/githubIntegration.ts';
 import { LLM_PROVIDER_PRESETS } from './server/modelGateway.ts';
 import { evaluatePolicy } from './server/policyEngine.ts';
 import { hybridSearchRepository } from './server/repoBrain.ts';
@@ -1402,6 +1402,93 @@ export async function startServer(
     }
     githubService.clearSessionAuth(token);
     res.json({ status: githubService.getAccountStatus(token) });
+  });
+
+  app.post('/api/v1/github/import', async (req, res) => {
+    try {
+      const repoUrl = String(req.body?.repoUrl || '').trim();
+      if (!repoUrl) {
+        return res.status(400).json({ error: 'GitHub repository URL is required.' });
+      }
+      const parsed = parseGitHubRepoInput(repoUrl);
+      const ghHeaders: Record<string, string> = {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'DevMind-Studio',
+      };
+      const ghToken = process.env.GITHUB_TOKEN;
+      if (ghToken) {
+        ghHeaders.Authorization = `Bearer ${ghToken}`;
+      }
+
+      const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers: ghHeaders });
+      if (!repoRes.ok) {
+        const errBody = await repoRes.json().catch(() => ({})) as { message?: string };
+        return res.status(repoRes.status).json({ error: errBody.message || `GitHub API error (${repoRes.status})` });
+      }
+      const repoData = await repoRes.json() as {
+        name: string;
+        description: string | null;
+        default_branch: string;
+        pushed_at: string;
+        stargazers_count: number;
+        html_url: string;
+      };
+
+      const branch = repoData.default_branch || 'main';
+      const [treeRes, commitsRes, contributorsRes] = await Promise.all([
+        fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${branch}?recursive=1`, { headers: ghHeaders }),
+        fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=8`, { headers: ghHeaders }),
+        fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contributors?per_page=10`, { headers: ghHeaders }),
+      ]);
+
+      const treeJson = treeRes.ok ? (await treeRes.json() as { tree?: Array<{ path: string; type: string; size?: number }> }) : { tree: [] };
+      const commitsJson = commitsRes.ok ? (await commitsRes.json() as Array<{ sha: string; commit: { message: string; author: { name: string; date: string } } }>) : [];
+      const contributorsJson = contributorsRes.ok ? (await contributorsRes.json() as Array<{ login: string; avatar_url: string; contributions: number }>) : [];
+
+      const textExts = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|py|go|rs|java|css|scss|html|yml|yaml|toml|sql|sh|env\.example)$/i;
+      const blobs = (treeJson.tree || [])
+        .filter((item) => item.type === 'blob' && (item.size ?? 0) < 100_000 && textExts.test(item.path) && !item.path.includes('node_modules/'))
+        .slice(0, 35);
+
+      const files: Array<{ path: string; content: string }> = [];
+      await Promise.all(
+        blobs.map(async (blob) => {
+          try {
+            const rawRes = await fetch(`https://raw.githubusercontent.com/${parsed.owner}/${parsed.repo}/${branch}/${blob.path}`);
+            if (rawRes.ok) {
+              const content = await rawRes.text();
+              files.push({ path: blob.path, content });
+            }
+          } catch {
+            // Skip individual file fetch failures
+          }
+        })
+      );
+
+      res.json({
+        name: repoData.name || parsed.repo,
+        description: repoData.description || `Imported from ${parsed.owner}/${parsed.repo}`,
+        localPath: `https://github.com/${parsed.owner}/${parsed.repo}`,
+        files,
+        githubMeta: {
+          owner: parsed.owner,
+          repo: parsed.repo,
+          url: repoData.html_url,
+          defaultBranch: branch,
+          pushedAt: repoData.pushed_at,
+          stars: repoData.stargazers_count,
+          contributors: contributorsJson.map((c) => ({ login: c.login, avatarUrl: c.avatar_url, contributions: c.contributions })),
+          recentCommits: commitsJson.map((c) => ({
+            sha: c.sha.slice(0, 7),
+            message: c.commit.message.split('\n')[0],
+            author: c.commit.author?.name || 'Unknown',
+            date: c.commit.author?.date || '',
+          })),
+        },
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to import GitHub repository' });
+    }
   });
 
   // Project-Scoped GitHub Remote Link, Commits, Pull & Granular Staged Push

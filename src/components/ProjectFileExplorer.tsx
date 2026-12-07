@@ -566,6 +566,24 @@ export const ProjectFileExplorer: React.FC<ProjectFileExplorerProps> = ({
       {/* Footer statistics */}
       <div className="px-3 py-1.5 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] flex items-center justify-between text-[10.5px] font-mono text-[var(--ink-muted)] shrink-0">
         <span>{project?.files.length ?? 0} files</span>
+        {(() => {
+          try {
+            const raw = project?.name ? localStorage.getItem(`devmind_github_meta_${project.name}`) : null;
+            if (raw) {
+              const meta = JSON.parse(raw) as { contributors?: Array<unknown>; pushedAt?: string };
+              const count = meta.contributors?.length ?? 0;
+              const pushed = meta.pushedAt ? new Date(meta.pushedAt).toLocaleDateString() : '';
+              return (
+                <span className="truncate mx-2" title={`Last push: ${pushed}`}>
+                  {count} contributors{pushed ? ` · ${pushed}` : ''}
+                </span>
+              );
+            }
+          } catch {
+            // ignore
+          }
+          return null;
+        })()}
         <span>{securityFindings.filter((s) => s.status === 'open').length} problems</span>
       </div>
     </div>

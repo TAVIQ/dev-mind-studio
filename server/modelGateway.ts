@@ -400,9 +400,13 @@ export class ModelGateway {
         payload.response_format = { type: 'json_object' };
       }
 
-      const endpoint = baseUrl.endsWith('/chat/completions')
-        ? baseUrl
-        : `${baseUrl}/chat/completions`;
+      const cleanBaseUrl = baseUrl.replace(/\/+$/, '');
+      const endpoint = cleanBaseUrl.endsWith('/chat/completions')
+        ? cleanBaseUrl
+        : `${cleanBaseUrl}/chat/completions`;
+      if (config.provider === 'gemini' && typeof payload.model === 'string') {
+        payload.model = payload.model.replace(/^models\//, '');
+      }
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -413,6 +417,7 @@ export class ModelGateway {
 
       const body = (await res.json().catch(() => ({}))) as {
         error?: { message?: string } | string;
+        detail?: string;
         choices?: Array<{
           message?: { content?: string; refusal?: string };
           finish_reason?: string;
@@ -424,7 +429,7 @@ export class ModelGateway {
         const errMsg =
           typeof body?.error === 'string'
             ? body.error
-            : body?.error?.message || `LLM provider error (${res.status})`;
+            : body?.error?.message || body?.detail || `LLM provider error (${res.status})`;
 
         // Automatic fallback for OpenAI-compatible models that reject response_format: json_object
         if (

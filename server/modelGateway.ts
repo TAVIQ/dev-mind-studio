@@ -382,7 +382,7 @@ export class ModelGateway {
     const baseUrl = this.validateProviderUrl(rawBaseUrl, config.provider);
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
+    const timer = setTimeout(() => controller.abort(), 90_000);
 
     try {
       if (config.provider === 'anthropic') {
@@ -561,7 +561,7 @@ export class ModelGateway {
       };
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('LLM API request timed out after 45 seconds.');
+        throw new Error('LLM API request timed out after 90 seconds.');
       }
       throw err;
     } finally {

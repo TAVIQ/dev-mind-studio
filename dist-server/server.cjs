@@ -44413,7 +44413,7 @@ STRICT OUTPUT FORMAT:
 Return ONLY a valid JSON object matching this exact schema (no prose before or after JSON):
 ${params.jsonContractDescription}`;
     const defaultMaxTokens = params.complexity === "deep" ? 4096 : 2048;
-    const out = await this.withRetry(
+    let out = await this.withRetry(
       () => this.invokeProviderHttp({
         config: params.config,
         systemInstruction: fullSystem,
@@ -44422,17 +44422,37 @@ ${params.jsonContractDescription}`;
         maxTokens: defaultMaxTokens
       })
     );
-    const latencyMs = Math.max(1, Date.now() - startedAt);
     let parsed;
     try {
       parsed = extractJsonObject2(out.text, out.finishReason);
     } catch (parseErr) {
-      if (params.fallbackOnNonJson && out.text.trim()) {
+      if (out.finishReason === "length" && defaultMaxTokens < 16384) {
+        const expandedMaxTokens = Math.min(16384, defaultMaxTokens * 2);
+        out = await this.withRetry(
+          () => this.invokeProviderHttp({
+            config: params.config,
+            systemInstruction: fullSystem,
+            prompt: params.prompt,
+            expectJson: true,
+            maxTokens: expandedMaxTokens
+          })
+        );
+        try {
+          parsed = extractJsonObject2(out.text, out.finishReason);
+        } catch (retryErr) {
+          if (params.fallbackOnNonJson && out.text.trim()) {
+            parsed = params.fallbackOnNonJson(out.text.trim());
+          } else {
+            throw retryErr;
+          }
+        }
+      } else if (params.fallbackOnNonJson && out.text.trim()) {
         parsed = params.fallbackOnNonJson(out.text.trim());
       } else {
         throw parseErr;
       }
     }
+    const latencyMs = Math.max(1, Date.now() - startedAt);
     const costUsd = this.recordUsage(
       params.config.provider,
       params.config.model,

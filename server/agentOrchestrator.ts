@@ -2185,6 +2185,9 @@ You are running as a laptop-friendly Software Bug Auditor & Fix Advisor. List ev
 
     const remainingFindings = this.getSecurityFindings(project.id);
     const extDiags = this.extensions.getSnapshot(project).diagnostics;
+    const hasCriticalSecurity = remainingFindings.some((f) => f.severity === 'critical' || f.severity === 'high');
+    const hasExtensionErrors = extDiags.some((d) => d.severity === 'error');
+    const verificationPassed = task.changes.length > 0 && !hasCriticalSecurity && !hasExtensionErrors;
 
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
@@ -2196,7 +2199,7 @@ You are running as a laptop-friendly Software Bug Auditor & Fix Advisor. List ev
       action: 'Post-patch static security scan & extension diagnostics refresh',
       status: 'completed',
       inputSummary: `${task.changes.length} modified file(s)`,
-      outputSummary: `Workspace re-indexed. Remaining static security findings: ${remainingFindings.length}. Extension diagnostics: ${extDiags.length}.`,
+      outputSummary: `Workspace re-indexed. Remaining static security findings: ${remainingFindings.length}. Extension diagnostics: ${extDiags.length}. Verification passed: ${verificationPassed}.`,
       createdAt: new Date().toISOString(),
     });
 
@@ -2204,7 +2207,7 @@ You are running as a laptop-friendly Software Bug Auditor & Fix Advisor. List ev
       summary: `Applied ${task.changes.length} patch(es) and re-indexed ${project.name}. Open static security findings remaining: ${remainingFindings.length}.`,
       rootCauses: task.finalReport?.rootCauses ?? ['Resolved identified code and security defects'],
       filesModified: task.changes.map((c) => c.filePath),
-      verificationPassed: true,
+      verificationPassed,
       remainingRisks:
         remainingFindings.length > 0
           ? remainingFindings.map((f) => `[${f.severity.toUpperCase()}] ${f.filePath}:${f.line} ${f.title}`)

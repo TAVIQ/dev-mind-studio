@@ -476,7 +476,12 @@ export class ModelGateway {
         error?: { message?: string } | string;
         detail?: string;
         choices?: Array<{
-          message?: { content?: string; refusal?: string };
+          message?: {
+            content?: string | null;
+            reasoning_content?: string | null;
+            reasoning?: string | null;
+            refusal?: string | null;
+          };
           finish_reason?: string;
         }>;
         usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -539,7 +544,12 @@ export class ModelGateway {
       }
 
       const firstChoice = body.choices?.[0];
-      const text = (firstChoice?.message?.content ?? '').trim();
+      const text = (
+        firstChoice?.message?.content ??
+        firstChoice?.message?.reasoning_content ??
+        firstChoice?.message?.reasoning ??
+        ''
+      ).trim();
       if (!text && firstChoice?.message?.refusal) {
         throw new Error(`Model refused request: ${firstChoice.message.refusal}`);
       }
@@ -571,7 +581,7 @@ export class ModelGateway {
       systemInstruction: 'Reply with the single word OK.',
       prompt: 'Health check ping.',
       expectJson: false,
-      maxTokens: 16,
+      maxTokens: 64,
     });
     return {
       ok: true,

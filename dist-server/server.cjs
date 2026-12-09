@@ -46893,10 +46893,10 @@ ${extDiagnostics.slice(0, 12).map((d) => `- [${d.source}] ${d.filePath}:${d.line
         `TASK OBJECTIVE:
 ${task.description}`,
         `INSTRUCTIONS:
-1. Identify every root cause and security defect relevant to the task.
-2. Produce clean, complete, drop-in replacement TypeScript source code for ONLY the files that need modification.
-3. Preserve existing exported function names and parameter signatures cleanly.
-4. Return exact full file contents in newContent without line number prefixes.`
+1. Understand the user's task objective, whether it is creating new files/applications from scratch (HTML, CSS, JavaScript, TypeScript, React, Python, Node.js, etc.) or modifying/fixing an existing repository.
+2. Produce clean, complete, working source code for every file that needs to be created or modified in edits[].
+3. When modifying existing files, preserve existing exported symbols unless the task requires changing them.
+4. Return exact full file contents in newContent without line number prefixes or markdown fences.`
       ].filter(Boolean).join("\n\n");
       const planResult = await this.aiRouter.generateJson({
         ctx,

@@ -44240,7 +44240,7 @@ var ModelGateway = class {
     }
     const baseUrl = this.validateProviderUrl(rawBaseUrl, config.provider);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45e3);
+    const timer = setTimeout(() => controller.abort(), 9e4);
     try {
       if (config.provider === "anthropic") {
         const res2 = await fetch(`${baseUrl}/messages`, {
@@ -44357,7 +44357,7 @@ var ModelGateway = class {
       };
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
-        throw new Error("LLM API request timed out after 45 seconds.");
+        throw new Error("LLM API request timed out after 90 seconds.");
       }
       throw err;
     } finally {
@@ -44413,7 +44413,7 @@ STRICT OUTPUT FORMAT:
 Return ONLY a valid JSON object matching this exact schema (no prose before or after JSON):
 ${params.jsonContractDescription}`;
     const defaultMaxTokens = params.complexity === "deep" ? 4096 : 2048;
-    const out = await this.withRetry(
+    let out = await this.withRetry(
       () => this.invokeProviderHttp({
         config: params.config,
         systemInstruction: fullSystem,
@@ -44422,17 +44422,37 @@ ${params.jsonContractDescription}`;
         maxTokens: defaultMaxTokens
       })
     );
-    const latencyMs = Math.max(1, Date.now() - startedAt);
     let parsed;
     try {
       parsed = extractJsonObject2(out.text, out.finishReason);
     } catch (parseErr) {
-      if (params.fallbackOnNonJson && out.text.trim()) {
+      if (out.finishReason === "length" && defaultMaxTokens < 16384) {
+        const expandedMaxTokens = Math.min(16384, defaultMaxTokens * 2);
+        out = await this.withRetry(
+          () => this.invokeProviderHttp({
+            config: params.config,
+            systemInstruction: fullSystem,
+            prompt: params.prompt,
+            expectJson: true,
+            maxTokens: expandedMaxTokens
+          })
+        );
+        try {
+          parsed = extractJsonObject2(out.text, out.finishReason);
+        } catch (retryErr) {
+          if (params.fallbackOnNonJson && out.text.trim()) {
+            parsed = params.fallbackOnNonJson(out.text.trim());
+          } else {
+            throw retryErr;
+          }
+        }
+      } else if (params.fallbackOnNonJson && out.text.trim()) {
         parsed = params.fallbackOnNonJson(out.text.trim());
       } else {
         throw parseErr;
       }
     }
+    const latencyMs = Math.max(1, Date.now() - startedAt);
     const costUsd = this.recordUsage(
       params.config.provider,
       params.config.model,
@@ -47936,7 +47956,9 @@ var TerminalManager = class {
           throw new Error(dangerReason);
         }
       }
-      rec.process.stdin.write(`${cleaned}${process.platform === "win32" ? "\r\n" : "\n"}`);
+      const isPs = rec.profileId === "powershell" || rec.profileId === "pwsh";
+      const payload = isPs && cleaned.trim() ? `${cleaned}; if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "[Process exited with code $LASTEXITCODE]" -ForegroundColor DarkGray }` : cleaned;
+      rec.process.stdin.write(`${payload}${process.platform === "win32" ? "\r\n" : "\n"}`);
       return;
     }
     rec.process.stdin.write(input);

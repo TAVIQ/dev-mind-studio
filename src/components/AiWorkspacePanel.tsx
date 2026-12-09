@@ -287,6 +287,12 @@ export const AiWorkspacePanel: React.FC<AiWorkspacePanelProps> = ({
     }
   };
 
+  const isActionableAgentPrompt = (text: string): boolean => {
+    return /\b(create|generate|build|make|write|add|modify|edit|update|fix|refactor|implement|delete|remove|run|test|install)\b.*\b(file|files|folder|directory|index\.html|html|css|js|ts|tsx|py|app|website|page|component|bug|error|test|tests|code)\b/i.test(
+      text
+    );
+  };
+
   const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = chatInput.trim();
@@ -294,8 +300,19 @@ export const AiWorkspacePanel: React.FC<AiWorkspacePanelProps> = ({
     setError(null);
     setSubmitting(true);
     try {
-      await onSendChat(trimmed);
-      setChatInput('');
+      if (isActionableAgentPrompt(trimmed)) {
+        const title = trimmed.length > 70 ? `${trimmed.slice(0, 67)}...` : trimmed;
+        const created = await onCreateTask(title, trimmed, executionMode, priority);
+        if (created && created.status === 'failed' && created.errorMessage) {
+          setError(created.errorMessage);
+        } else {
+          setChatInput('');
+          setActiveTab('tasks');
+        }
+      } else {
+        await onSendChat(trimmed);
+        setChatInput('');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send repository query.');
     } finally {

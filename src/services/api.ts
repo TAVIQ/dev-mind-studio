@@ -52,6 +52,7 @@ export const DEFAULT_PROVIDER_ENDPOINTS: Record<
   LlmProviderId,
   { baseUrl: string; model: string }
 > = {
+  nvidia: { baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.1-70b-instruct' },
   openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
   gemini: {
@@ -61,6 +62,12 @@ export const DEFAULT_PROVIDER_ENDPOINTS: Record<
   anthropic: { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-4-20250514' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  mistral: { baseUrl: 'https://api.mistral.ai/v1', model: 'codestral-latest' },
+  together: { baseUrl: 'https://api.together.xyz/v1', model: 'Qwen/Qwen2.5-Coder-32B-Instruct' },
+  fireworks: {
+    baseUrl: 'https://api.fireworks.ai/inference/v1',
+    model: 'accounts/fireworks/models/qwen2p5-coder-32b-instruct',
+  },
   ollama: { baseUrl: 'http://localhost:11434/v1', model: 'qwen2.5-coder:7b' },
   custom: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
 };
@@ -68,6 +75,7 @@ export const DEFAULT_PROVIDER_ENDPOINTS: Record<
 export function detectProviderFromApiKey(rawKey: string): LlmProviderId | null {
   const key = rawKey.trim();
   if (!key) return null;
+  if (key.startsWith('nvapi-')) return 'nvidia';
   if (key.startsWith('sk-or-')) return 'openrouter';
   if (key.startsWith('sk-ant-')) return 'anthropic';
   if (key.startsWith('gsk_')) return 'groq';

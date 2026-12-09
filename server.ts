@@ -836,7 +836,13 @@ export async function startServer(
         })),
       });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to search Open VSX marketplace' });
+      const message = err instanceof Error ? err.message : 'Failed to search Open VSX marketplace';
+      res.status(200).json({
+        total: 0,
+        extensions: [],
+        offline: true,
+        warning: `Open VSX Registry unreachable: ${message}`,
+      });
     }
   });
 

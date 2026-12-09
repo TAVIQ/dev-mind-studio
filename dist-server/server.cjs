@@ -43935,6 +43935,22 @@ var LocalProfileStore = class {
 var import_node_crypto4 = __toESM(require("node:crypto"), 1);
 var LLM_PROVIDER_PRESETS = [
   {
+    id: "nvidia",
+    name: "NVIDIA NIM",
+    protocol: "openai_compatible",
+    defaultBaseUrl: "https://integrate.api.nvidia.com/v1",
+    defaultModel: "meta/llama-3.1-70b-instruct",
+    requiresKey: true,
+    suggestedModels: [
+      "meta/llama-3.1-70b-instruct",
+      "meta/llama-3.3-70b-instruct",
+      "deepseek-ai/deepseek-r1",
+      "qwen/qwen2.5-coder-32b-instruct"
+    ],
+    inputPerMillionUsd: 0.35,
+    outputPerMillionUsd: 0.7
+  },
+  {
     id: "openai",
     name: "OpenAI",
     protocol: "openai_compatible",
@@ -44004,6 +44020,47 @@ var LLM_PROVIDER_PRESETS = [
     suggestedModels: ["deepseek-chat", "deepseek-reasoner"],
     inputPerMillionUsd: 0.27,
     outputPerMillionUsd: 1.1
+  },
+  {
+    id: "mistral",
+    name: "Mistral AI",
+    protocol: "openai_compatible",
+    defaultBaseUrl: "https://api.mistral.ai/v1",
+    defaultModel: "codestral-latest",
+    requiresKey: true,
+    suggestedModels: ["codestral-latest", "mistral-large-latest", "mistral-small-latest"],
+    inputPerMillionUsd: 0.3,
+    outputPerMillionUsd: 0.9
+  },
+  {
+    id: "together",
+    name: "Together AI",
+    protocol: "openai_compatible",
+    defaultBaseUrl: "https://api.together.xyz/v1",
+    defaultModel: "Qwen/Qwen2.5-Coder-32B-Instruct",
+    requiresKey: true,
+    suggestedModels: [
+      "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "deepseek-ai/DeepSeek-V3"
+    ],
+    inputPerMillionUsd: 0.8,
+    outputPerMillionUsd: 0.8
+  },
+  {
+    id: "fireworks",
+    name: "Fireworks AI",
+    protocol: "openai_compatible",
+    defaultBaseUrl: "https://api.fireworks.ai/inference/v1",
+    defaultModel: "accounts/fireworks/models/qwen2p5-coder-32b-instruct",
+    requiresKey: true,
+    suggestedModels: [
+      "accounts/fireworks/models/qwen2p5-coder-32b-instruct",
+      "accounts/fireworks/models/llama-v3p3-70b-instruct",
+      "accounts/fireworks/models/deepseek-v3"
+    ],
+    inputPerMillionUsd: 0.9,
+    outputPerMillionUsd: 0.9
   },
   {
     id: "ollama",
@@ -57016,7 +57073,13 @@ async function startServer(options) {
         }))
       });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : "Failed to search Open VSX marketplace" });
+      const message = err instanceof Error ? err.message : "Failed to search Open VSX marketplace";
+      res.status(200).json({
+        total: 0,
+        extensions: [],
+        offline: true,
+        warning: `Open VSX Registry unreachable: ${message}`
+      });
     }
   });
   app.get("/api/v1/projects/:id/chat", (req, res) => {

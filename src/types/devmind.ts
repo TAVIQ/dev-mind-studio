@@ -1,10 +1,14 @@
 export type LlmProviderId =
+  | 'nvidia'
   | 'openai'
   | 'openrouter'
   | 'gemini'
   | 'anthropic'
   | 'groq'
   | 'deepseek'
+  | 'mistral'
+  | 'together'
+  | 'fireworks'
   | 'ollama'
   | 'custom';
 

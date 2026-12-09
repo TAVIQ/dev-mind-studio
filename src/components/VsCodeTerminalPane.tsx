@@ -211,6 +211,35 @@ export const VsCodeTerminalPane: React.FC<VsCodeTerminalPaneProps> = ({
       lineBufRef.current = '';
     };
 
+    term.attachCustomKeyEventHandler((ev) => {
+      if (ev.type !== 'keydown') return true;
+      const ctrlOrMeta = ev.ctrlKey || ev.metaKey;
+      if (!ctrlOrMeta) return true;
+      const key = ev.key.toLowerCase();
+      if (key === 'c' && (ev.shiftKey || term.hasSelection())) {
+        const sel = term.getSelection();
+        if (sel) {
+          void navigator.clipboard?.writeText(sel).catch(() => {});
+          term.clearSelection();
+        }
+        return false;
+      }
+      if (key === 'v') {
+        void navigator.clipboard
+          ?.readText()
+          .then((clip) => {
+            if (!clip) return;
+            // Normalize newlines to spaces so pasted multiline text does not auto-execute
+            const safeText = clip.replace(/[\r\n]+/g, ' ');
+            lineBufRef.current += safeText;
+            term.write(safeText);
+          })
+          .catch(() => {});
+        return false;
+      }
+      return true;
+    });
+
     const dataDispose = term.onData((data) => {
       const sid = activeIdRef.current;
       if (!sid) return;

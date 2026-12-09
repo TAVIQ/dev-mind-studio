@@ -449,4 +449,5 @@ Licensed under the [MIT License](LICENSE).
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:2563eb,100:8b5cf6&height=140&section=footer" width="100%" alt="Animated footer" />
 </p>
 #   d e v - - m i n d - s t u d i o -  
+ #   d e v - - m i n d - s t u d i o -  
  

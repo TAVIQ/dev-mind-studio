@@ -47956,7 +47956,9 @@ var TerminalManager = class {
           throw new Error(dangerReason);
         }
       }
-      rec.process.stdin.write(`${cleaned}${process.platform === "win32" ? "\r\n" : "\n"}`);
+      const isPs = rec.profileId === "powershell" || rec.profileId === "pwsh";
+      const payload = isPs && cleaned.trim() ? `${cleaned}; if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "[Process exited with code $LASTEXITCODE]" -ForegroundColor DarkGray }` : cleaned;
+      rec.process.stdin.write(`${payload}${process.platform === "win32" ? "\r\n" : "\n"}`);
       return;
     }
     rec.process.stdin.write(input);

@@ -25,6 +25,8 @@
   <img src="https://user-images.githubusercontent.com/73097560/115834477-dbab4500-a447-11eb-908a-139a6edaec5c.gif" width="100%" alt="Animated neon divider" />
 </p>
 
+![DevMind Studio — Supabase Authentication & GitHub OAuth](docs/screenshots/login-dashboard.png)
+
 ## 🚀 Overview
 
 **DevMind Studio** is a cross-platform AI software engineering environment built with React, TypeScript, Vite, Express, Firebase, and Electron.
@@ -44,6 +46,10 @@ IDE workspace
 ```
 
 ---
+
+![DevMind Studio — Code Editor & Security Diagnostics](docs/screenshots/code-editor.jpg)
+
+![DevMind Studio — AI Copilot & Autonomous Agent Studio](docs/screenshots/ai-copilot.jpg)
 
 ## ✨ What You Can Do
 
@@ -102,6 +108,10 @@ flowchart LR
     ORCH --> EXTENSIONS
     ORCH --> SECURITY
 ```
+
+![DevMind Studio — Task History & Execution Steps](docs/screenshots/task-history.jpg)
+
+![DevMind Studio — File Menu & Authenticated Session](docs/screenshots/file-menu-auth.jpg)
 
 ### Data and Event Flow
 

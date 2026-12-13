@@ -507,5 +507,3 @@ DevMind Studio relies on open-source software, including the following key packa
 <p align="center">
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:2563eb,100:8b5cf6&height=140&section=footer" width="100%" alt="Animated footer" />
 </p>
-"# DevMind-Studio" 
-"# DevMind-Studio" 

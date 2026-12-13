@@ -57,6 +57,8 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
+<<<<<<< HEAD
+=======
               urlPattern: ({ url, request }) =>
                 request.method === 'GET' &&
                 url.pathname.startsWith('/api/v1/') &&
@@ -76,6 +78,7 @@ export default defineConfig(() => {
               },
             },
             {
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {

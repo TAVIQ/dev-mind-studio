@@ -4,7 +4,11 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+<<<<<<< HEAD
 import * as nodePty from 'node-pty';
+=======
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
 import { isDangerousTerminalCommand, sanitizeTerminalEnv } from './securityEngine.ts';
 
 export type ShellProfileId = 'powershell' | 'pwsh' | 'cmd' | 'git-bash' | 'bash' | 'zsh' | 'sh';
@@ -36,11 +40,18 @@ interface InternalTerminalSession {
   shellLabel: string;
   cwd: string;
   projectId?: string;
+<<<<<<< HEAD
   process: nodePty.IPty;
   status: 'running' | 'exited';
   exitCode: number | null;
   scrollback: string;
   inputBuffer: string;
+=======
+  process: ChildProcessWithoutNullStreams;
+  status: 'running' | 'exited';
+  exitCode: number | null;
+  scrollback: string;
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
   events: EventEmitter;
   createdAt: string;
 }
@@ -136,6 +147,7 @@ export function getAvailableShellProfiles(): ShellProfileInfo[] {
 
 function buildShellSpawnSpec(profile: ShellProfileInfo): { exe: string; args: string[] } {
   if (profile.id === 'powershell' || profile.id === 'pwsh') {
+<<<<<<< HEAD
     return {
       exe: profile.executable,
       args:
@@ -148,13 +160,44 @@ function buildShellSpawnSpec(profile: ShellProfileInfo): { exe: string; args: st
               '[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false); [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
             ]
           : ['-NoLogo', '-NoProfile'],
+=======
+    // Persistent interactive PowerShell REPL loop with unbuffered UTF-8 streaming and real location prompt
+    const psScript = [
+      '$ErrorActionPreference = "Continue";',
+      '$__esc = [char]27;',
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
+      '[Console]::InputEncoding = [System.Text.Encoding]::UTF8;',
+      'function PromptStr { return "$__esc[32mPS " + (Get-Location).Path + "$__esc[0m> "; }',
+      '[Console]::Write((PromptStr));',
+      'while (($__dmLine = [Console]::In.ReadLine()) -ne $null) {',
+      '  $__t = $__dmLine.Trim();',
+      '  if ($__t -eq "exit") { break }',
+      '  if ($__t -eq "cls" -or $__t -eq "clear") { [Console]::Write("$__esc[2J$__esc[3J$__esc[H"); [Console]::Write((PromptStr)); continue }',
+      '  if ($__t.Length -gt 0) {',
+      '    try {',
+      '      Invoke-Expression $__dmLine 2>&1 | Out-String -Stream | ForEach-Object { [Console]::WriteLine($_) }',
+      '    } catch {',
+      '      [Console]::WriteLine("$__esc[31m" + $_.Exception.Message + "$__esc[0m")',
+      '    }',
+      '  }',
+      '  [Console]::Write((PromptStr));',
+      '}',
+    ].join(' ');
+    return {
+      exe: profile.executable,
+      args: ['-NoLogo', '-NoProfile', '-Command', psScript],
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
     };
   }
 
   if (profile.id === 'cmd') {
     return {
       exe: profile.executable,
+<<<<<<< HEAD
       args: ['/Q'],
+=======
+      args: ['/Q', '/K', 'prompt $E[32m$P$E[0m$G '],
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
     };
   }
 
@@ -222,6 +265,7 @@ export class TerminalManager {
       available[0];
 
     const spec = buildShellSpawnSpec(chosen);
+<<<<<<< HEAD
     const child = nodePty.spawn(spec.exe, spec.args, {
       cwd: opts.cwd,
       env: sanitizeTerminalEnv(process.env),
@@ -229,6 +273,13 @@ export class TerminalManager {
       cols: 120,
       rows: 30,
       ...(process.platform === 'win32' ? { useConpty: true, useConptyDll: true } : {}),
+=======
+    const child = spawn(spec.exe, spec.args, {
+      cwd: opts.cwd,
+      env: sanitizeTerminalEnv(process.env),
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
     });
 
     this.counter += 1;
@@ -246,12 +297,16 @@ export class TerminalManager {
       status: 'running',
       exitCode: null,
       scrollback: '',
+<<<<<<< HEAD
       inputBuffer: '',
+=======
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
       events: new EventEmitter(),
       createdAt: new Date().toISOString(),
     };
     rec.events.setMaxListeners(25);
 
+<<<<<<< HEAD
     child.onData((data) => {
       this.appendScrollback(rec, data);
     });
@@ -259,18 +314,48 @@ export class TerminalManager {
     child.onExit(({ exitCode }) => {
       rec.status = 'exited';
       rec.exitCode = exitCode;
+=======
+    child.stdout.on('data', (buf: Buffer) => {
+      this.appendScrollback(rec, buf.toString('utf8'));
+    });
+
+    child.stderr.on('data', (buf: Buffer) => {
+      this.appendScrollback(rec, `\x1b[31m${buf.toString('utf8')}\x1b[0m`);
+    });
+
+    child.on('exit', (code) => {
+      rec.status = 'exited';
+      rec.exitCode = code ?? 0;
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
       const exitMsg = `\r\n\x1b[90m[Process exited with code ${rec.exitCode}]\x1b[0m\r\n`;
       rec.scrollback = (rec.scrollback + exitMsg).slice(-MAX_SCROLLBACK_CHARS);
       rec.events.emit('data', { type: 'exit', chunk: exitMsg, exitCode: rec.exitCode });
     });
 
+<<<<<<< HEAD
+=======
+    child.on('error', (err) => {
+      rec.status = 'exited';
+      rec.exitCode = 1;
+      const errMsg = `\r\n\x1b[31mFailed to spawn ${chosen.label}: ${err.message}\x1b[0m\r\n`;
+      rec.scrollback = (rec.scrollback + errMsg).slice(-MAX_SCROLLBACK_CHARS);
+      rec.events.emit('data', { type: 'exit', chunk: errMsg, exitCode: 1 });
+    });
+
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
     this.sessions.set(id, rec);
     return this.toPublic(rec);
   }
 
+<<<<<<< HEAD
   public writeInput(id: string, input: string, isCommandLine = false): string[] {
     const rec = this.getSession(id);
     if (rec.status !== 'running') {
+=======
+  public writeInput(id: string, input: string, isCommandLine = false): void {
+    const rec = this.getSession(id);
+    if (rec.status !== 'running' || !rec.process.stdin.writable) {
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
       throw new Error('Terminal session has exited. Open a new terminal tab to continue.');
     }
     if (isCommandLine) {
@@ -281,6 +366,7 @@ export class TerminalManager {
           throw new Error(dangerReason);
         }
       }
+<<<<<<< HEAD
       rec.inputBuffer = '';
       rec.process.write(`${cleaned}\r`);
       return cleaned.trim() ? [cleaned] : [];
@@ -350,24 +436,50 @@ export class TerminalManager {
       throw new Error('Terminal dimensions are outside the supported range.');
     }
     rec.process.resize(cols, rows);
+=======
+      rec.process.stdin.write(`${cleaned}${process.platform === 'win32' ? '\r\n' : '\n'}`);
+      return;
+    }
+    rec.process.stdin.write(input);
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
   }
 
   public interruptSession(id: string): void {
     const rec = this.getSession(id);
     if (rec.status !== 'running') return;
+<<<<<<< HEAD
     rec.inputBuffer = '';
     rec.process.write('\x03');
+=======
+    if (rec.process.stdin.writable) {
+      rec.process.stdin.write('\x03');
+    }
+    if (process.platform !== 'win32') {
+      try {
+        rec.process.kill('SIGINT');
+      } catch {
+        // ignore if already exited
+      }
+    }
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
   }
 
   public killSession(id: string): boolean {
     const rec = this.sessions.get(id);
     if (!rec) return false;
+<<<<<<< HEAD
     if (rec.status === 'running') {
       try {
         rec.process.kill();
       } catch {
         // The shell may have exited between the status check and the kill request.
       }
+=======
+    try {
+      rec.process.kill();
+    } catch {
+      // ignore if already terminated
+>>>>>>> d8caaefa19b9f4773ee290933f39b7d54fab6afc
     }
     rec.status = 'exited';
     rec.events.removeAllListeners();
